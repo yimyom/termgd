@@ -1,120 +1,215 @@
 #include <R.h>
-#include <R_ext/GraphicsDevice.h>
-#include <R_ext/GraphicsEngine.h>
 #include <Rinternals.h>
+#include <stdlib.h> // for NULL
+#include <R_ext/Rdynload.h>
+#include <R_ext/GraphicsEngine.h>
 
-static void termgd_activate(pDevDesc dd)
-{
-}
-static void termgd_deactivate(pDevDesc dd)
-{
-}
-static void termgd_size(double *left, double *right, double *bottom, double *top, pDevDesc dd)
-{
-    *left = dd->left;
-    *right = dd->right;
-    *bottom = dd->bottom;
-    *top = dd->top;
-}
-static void termgd_newPage(const pGEcontext gc, pDevDesc dd)
-{
-}
-static void termgd_close(pDevDesc dd)
-{
-}
-static void termgd_clip(double x0, double x1, double y0, double y1, pDevDesc dd)
-{
-}
-static double termgd_strWidth(const char *str, const pGEcontext gc, pDevDesc dd)
-{
-    return 0;
-}
-static void termgd_text(double x, double y, const char *str, double rot, double hadj, const pGEcontext gc,
-                            pDevDesc dd)
-{
-}
-static void termgd_rect(double x0, double y0, double x1, double y1, const pGEcontext gc, pDevDesc dd)
-{
-}
-static void termgd_line(double x1, double y1, double x2, double y2, const pGEcontext gc, pDevDesc dd)
-{
-}
-static void termgd_polyline(int n, double *x, double *y, const pGEcontext gc, pDevDesc dd)
-{
-}
-static void termgd_polygon(int n, double *x, double *y, const pGEcontext gc, pDevDesc dd)
-{
-}
-static void termgd_raster(unsigned int *raster, int w, int h, double x, double y, double width, double height,
-                              double rot, Rboolean interpolate, const pGEcontext gc, pDevDesc dd)
-{
-}
-static void termgd_mode(int mode, pDevDesc dd)
-{
+#define R_USE_PROTOTYPES 1
+
+void termgd_metric_info(int c, const pGEcontext gc, double* ascent,
+                     double* descent, double* width, pDevDesc dd) {
+  *ascent = 1.0;
+  *descent = 1.0;
+  *width = 1.0;
 }
 
-static RdevDesc termgd_driver = {R_DEVICE_VERSION,
-                                     "termgd",
-                                     NULL,
-                                     NULL,
-                                     NULL, // startDevice and closeDevice set later
-                                     termgd_activate,
-                                     termgd_deactivate,
-                                     termgd_size,
-                                     termgd_newPage,
-                                     termgd_clip,
-                                     termgd_strWidth,
-                                     termgd_text,
-                                     NULL,
-                                     NULL,
-                                     FALSE,
-                                     FALSE,
-                                     FALSE,
-                                     NULL,
-                                     termgd_line,
-                                     termgd_polyline,
-                                     termgd_polygon,
-                                     NULL,
-                                     termgd_raster,
-                                     NULL,
-                                     NULL,
-                                     R_NilValue,
-                                     NULL,
-                                     NULL,
-                                     termgd_mode};
-
-static DevDesc *termgd_start(double width, double height, double pointsize)
-{
-    DevDesc *dd = GEcreateDevDesc(&termgd_driver);
-    if (!dd)
-        return NULL;
-
-    dd->left = 0;
-    dd->right = width * 72;
-    dd->bottom = height * 72;
-    dd->top = 0;
-    dd->cra[0] = 0.9 * pointsize;
-    dd->cra[1] = 1.2 * pointsize;
-    dd->ipr[0] = dd->ipr[1] = 1.0 / 72.0;
-    dd->canClip = TRUE;
-    return dd;
+void termgd_clip(double x0, double x1, double y0, double y1, pDevDesc dd) {
+  return;
 }
 
-SEXP termgd_create(SEXP width, SEXP height, SEXP pointsize)
-{
-    double w = REAL(width)[0], h = REAL(height)[0], ps = REAL(pointsize)[0];
-    DevDesc *dd = termgd_start(w, h, ps);
-    if (!dd)
-        error("Device creation failed");
-    GEaddDevice2(dd, "termgd");
+void termgd_new_page(const pGEcontext gc, pDevDesc dd) {
+  return;
+}
+
+void termgd_close(pDevDesc dd) {
+  return;
+}
+
+void termgd_line(double x1, double y1, double x2, double y2,
+              const pGEcontext gc, pDevDesc dd) {
+  return;
+}
+
+void termgd_polyline(int n, double *x, double *y, const pGEcontext gc,
+                  pDevDesc dd) {
+  return;
+}
+void termgd_polygon(int n, double *x, double *y, const pGEcontext gc,
+                 pDevDesc dd) {
+  return;
+}
+
+void termgd_path(double *x, double *y,
+              int npoly, int *nper,
+              Rboolean winding,
+              const pGEcontext gc, pDevDesc dd) {
+  return;
+}
+
+double termgd_strwidth(const char *str, const pGEcontext gc, pDevDesc dd) {
+  return 0.0;
+}
+
+void termgd_rect(double x0, double y0, double x1, double y1,
+              const pGEcontext gc, pDevDesc dd) {
+  return;
+}
+
+void termgd_circle(double x, double y, double r, const pGEcontext gc,
+                pDevDesc dd) {
+  return;
+}
+
+void termgd_text(double x, double y, const char *str, double rot,
+              double hadj, const pGEcontext gc, pDevDesc dd) {
+  return;
+}
+
+void termgd_size(double *left, double *right, double *bottom, double *top,
+              pDevDesc dd) {
+  *left = dd->left;
+  *right = dd->right;
+  *bottom = dd->bottom;
+  *top = dd->top;
+}
+
+void termgd_raster(unsigned int *raster, int w, int h,
+                double x, double y,
+                double width, double height,
+                double rot,
+                Rboolean interpolate,
+                const pGEcontext gc, pDevDesc dd) {
+  return;
+}
+
+static SEXP termgd_setPattern(SEXP pattern, pDevDesc dd) {
     return R_NilValue;
 }
 
-#include <R_ext/Rdynload.h>
-static const R_CallMethodDef callMethods[] = {{"termgd_create", (DL_FUNC)&termgd_create, 3}, {NULL, NULL, 0}};
+static void termgd_releasePattern(SEXP ref, pDevDesc dd) {}
 
-void R_init_termgd(DllInfo *dll)
+static SEXP termgd_setClipPath(SEXP path, SEXP ref, pDevDesc dd) {
+    return R_NilValue;
+}
+
+static void termgd_releaseClipPath(SEXP ref, pDevDesc dd) {}
+
+static SEXP termgd_setMask(SEXP path, SEXP ref, pDevDesc dd) {
+    return R_NilValue;
+}
+
+static void termgd_releaseMask(SEXP ref, pDevDesc dd) {}
+
+pDevDesc termgd_device_new(void) {
+
+  pDevDesc dd = (DevDesc*) calloc(1, sizeof(DevDesc));
+  if (dd == NULL)
+    return dd;
+
+  dd->startfill = R_RGB(1, 1, 1);
+  dd->startcol = R_RGB(0, 0, 0);
+  dd->startps = 12;
+  dd->startlty = 0;
+  dd->startfont = 1;
+  dd->startgamma = 1;
+
+  // Callbacks
+  dd->activate = NULL;
+  dd->deactivate = NULL;
+  dd->close = termgd_close;
+  dd->clip = termgd_clip;
+  dd->size = termgd_size;
+  dd->newPage = termgd_new_page;
+  dd->line = termgd_line;
+  dd->text = termgd_text;
+  dd->strWidth = termgd_strwidth;
+  dd->rect = termgd_rect;
+  dd->circle = termgd_circle;
+  dd->polygon = termgd_polygon;
+  dd->polyline = termgd_polyline;
+  dd->path = termgd_path;
+  dd->mode = NULL;
+  dd->metricInfo = termgd_metric_info;
+  dd->cap = NULL;
+  dd->raster = termgd_raster;
+#if R_GE_version >= 13
+  dd->setPattern      = termgd_setPattern;
+  dd->releasePattern  = termgd_releasePattern;
+  dd->setClipPath     = termgd_setClipPath;
+  dd->releaseClipPath = termgd_releaseClipPath;
+  dd->setMask         = termgd_setMask;
+  dd->releaseMask     = termgd_releaseMask;
+#endif
+  // UTF-8 support
+  dd->wantSymbolUTF8 = (Rboolean) 1;
+  dd->hasTextUTF8 = (Rboolean) 1;
+  dd->textUTF8 = termgd_text;
+  dd->strWidthUTF8 = termgd_strwidth;
+
+  // Screen Dimensions in pts
+  dd->left = 0.0;
+  dd->top = 0.0;
+  dd->right = 480.0;
+  dd->bottom = 480.0;
+
+  // Magic constants copied from other graphics devices
+  // nominal character sizes in pts
+  dd->cra[0] = 0.9 * 12;
+  dd->cra[1] = 1.2 * 12;
+  // character alignment offsets
+  dd->xCharOffset = 0.4900;
+  dd->yCharOffset = 0.3333;
+  dd->yLineBias = 0.2;
+  // inches per pt
+  dd->ipr[0] = 1.0 / 72.0;
+  dd->ipr[1] = 1.0 / 72.0;
+
+  // Capabilities
+  dd->canClip = TRUE;
+  dd->canHAdj = 2;
+  dd->canChangeGamma = FALSE;
+  dd->displayListOn = FALSE;
+  dd->haveTransparency = 2;
+  dd->haveTransparentBg = 2;
+
+#if R_GE_version >= 13
+  dd->deviceVersion = R_GE_definitions;
+#endif
+
+  return dd;
+}
+
+void makeDevice(void) {
+  R_GE_checkVersionOrDie(R_GE_version);
+  R_CheckDeviceAvailable();
+  BEGIN_SUSPEND_INTERRUPTS {
+    pDevDesc dev = termgd_device_new();
+    if (dev == NULL)
+      Rf_error("void device failed to open");
+
+    pGEDevDesc dd = GEcreateDevDesc(dev);
+    GEaddDevice2(dd, "devVOID");
+    GEinitDisplayList(dd);
+
+  } END_SUSPEND_INTERRUPTS;
+}
+
+SEXP termgd_dev(void) {
+
+  makeDevice();
+
+  return R_NilValue;
+}
+
+// Native regitration
+
+static const R_CallMethodDef CallEntries[] = {
+  {"termgd_dev", (DL_FUNC) &termgd_dev, 0},
+  {NULL, NULL, 0}
+};
+
+void R_init_devoid(DllInfo *dll)
 {
-    R_registerRoutines(dll, NULL, callMethods, NULL, NULL);
-    R_useDynamicSymbols(dll, FALSE);
+  R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
+  R_useDynamicSymbols(dll, FALSE);
 }
