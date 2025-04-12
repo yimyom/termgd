@@ -9,3 +9,5 @@
 ^\.travis\.yml$
 ^appveyor\.yml$
 ^\.github$
+^cran-comments\.md$
+^LICENSE\.md$
