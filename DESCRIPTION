@@ -1,15 +1,24 @@
 Package: termgd
 Type: Package
 Title: Terminal R Graphics Device
-Version: 0.1.0
+Version: 0.0.0.9000
 Authors@R: person("David", "Bellot", role = c("aut", "cre"), email = "david.bellot@gmail.com")
 Description: A graphics device for terminal supporting graphics protocol such as Kitty protocol, iTerm2 protocol or Sixel graphics. These terminals can display real graphics (not ASCII art).
-License: GPL-3
+License: LGPL (>= 3)
 Encoding: UTF-8
-RoxygenNote: 7.1.1
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
 URL: https://github.com/yimyom/termgd
 BugReports: https://github.com/yimyom/termgd/issues
-VignetteBuilder: knitr
-Suggests:
-    knitr,
+LinkingTo: 
+    Rcpp
+Imports: 
+    Rcpp (>= 1.0.10),
     glue
+Suggests: 
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+Config/Needs/roxygen: list(markdown = TRUE)
+VignetteBuilder: knitr
+SystemRequirements: C++23
