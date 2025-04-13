@@ -3,9 +3,9 @@
 \docType{package}
 \name{termgd-package}
 \alias{termgd-package}
-\title{termgd: Terminal R Graphics Device}
+\title{termgd: Terminal graphics device}
 \description{
-A graphics device for terminal supporting graphics protocol such as Kitty protocol, iTerm2 protocol or Sixel graphics. These terminals can display real graphics (not ASCII art).
+Terminal Graphics Device
 }
 \seealso{
 Useful links:
