@@ -22,8 +22,16 @@
 #define _TERMGD_CC
 
 // C++ headers
-#include <print> // C++23
+#include <print>
+#include <mutex>
 #include <cstdlib>
+#include <memory>
+#include <iostream>
+#include <format>
+#include <vector>
+#include <cstdlib>
+#include <cairo/cairo.h>
+#include <cairo/cairo-version.h>
 
 // R headers
 #include <Rcpp.h>
@@ -31,27 +39,102 @@
 #include <R_ext/Rdynload.h> // to load external compiled code into R
 #include <Rinternals.h> // necessary for the all R structures
 
+// Rendering headers
 #define R_USE_PROTOTYPES 1 // define this before including the following
 #include <R_ext/GraphicsEngine.h> // the graphics definition
 #include <R_ext/GraphicsDevice.h>
 #include <R_ext/eventloop.h> // For the input handlers of the event loop mechanism
 #include <R_ext/Memory.h> // to manage R objects
 
-using namespace Rcpp;
+// --------------------------------
+// Cairo backend
+// --------------------------------
+/** Surface to render the plot to pixels before
+ * sending it to the terminal
+ */
+class CairoSurface
+{
+    private:
+        int width, height;
+        std::unique_ptr<unsigned char[]> data = nullptr;
+        cairo_surface_t* surface = nullptr;
+        cairo_t* context = nullptr;
+
+    public:
+        CairoSurface(int width, int height): width(width), height(height)
+        {
+            // Create buffer and surface
+            auto stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, width);
+            const size_t buffer_size = stride*height;
+            data = std::make_unique<unsigned char[]>(buffer_size);
+            surface = cairo_image_surface_create_for_data(data.get(),
+                    CAIRO_FORMAT_ARGB32, width, height, stride);
+            context = cairo_create(surface);
+            cairo_set_source_rgb(context,1,1,1); // set opaque white by default 
+            cairo_paint(context);
+        }
+
+        ~CairoSurface()
+        {
+            cairo_surface_write_to_png(surface, "test.png");
+            if(context)
+                cairo_destroy(context);
+            if(surface)
+                cairo_surface_destroy(surface);
+        }
+};
+
+// --------------------------------
+// Main Cairo surface storage
+// --------------------------------
+class CairoSurface;
+class Singleton
+{
+    private:
+        static Singleton* instance;
+        static std::once_flag flag;
+        std::vector<CairoSurface> surfaces;
+
+        Singleton() {}
+        Singleton(const Singleton&) = delete;
+        Singleton& operator=(const Singleton&) = delete;
+
+    public:
+        static Singleton* get_instance()
+        {
+            call_once(flag, []() { instance = new Singleton(); });
+            return instance;
+        }
+
+        std::vector<CairoSurface>& get_surfaces()
+        {
+            return surfaces;
+        }
+
+        static void destroy()
+        {
+            delete instance;
+            instance = nullptr;
+        }
+};
+
+Singleton* Singleton::instance = nullptr;
+std::once_flag Singleton::flag;
 
 // --------------------------------
 // Device driver actions
 // --------------------------------
+using namespace Rcpp;
 
 static void termgd_activate(pDevDesc dd)
 {
+    std::cout << std::format("vector<CairoSurface>={}", Singleton::get_instance()->get_surfaces().size()) << std::endl;
     std::println("activate");
 }
 
-static void termgd_circle(double x, double y, double r,
-		       const pGEcontext gc, pDevDesc dd)
+static void termgd_circle(double x, double y, double r, const pGEcontext gc, pDevDesc dd)
 {
-    std::println("circle");
+    std::cout << std::format("circle x={} y={} r={} gc={} dd={}", x,y,r, (void*) gc, (void*) dd) << std::endl;;
 }
 
 static void termgd_clip(double x0, double x1, double y0, double y1, pDevDesc dd)
@@ -66,6 +149,9 @@ static void termgd_close(pDevDesc dd)
 
 static void termgd_deactivate(pDevDesc dd)
 {
+    std::cout << Singleton::get_instance() << std::endl;
+    Singleton::destroy();
+    std::cout << Singleton::get_instance() << std::endl;
     std::println("deactivate");
 }
 
@@ -75,10 +161,9 @@ static Rboolean termgd_locator(double *x, double *y, pDevDesc dd)
     return Rboolean::TRUE;
 }
 
-static void termgd_line(double x1, double y1, double x2, double y2,
-		     const pGEcontext gc, pDevDesc dd)
+static void termgd_line(double x1, double y1, double x2, double y2, const pGEcontext gc, pDevDesc dd)
 {
-    std::println("line");
+    std::cout << std::format("line x1={} y1={} x2={} y2={} gc={} dd={}", x1,y1,x2,y2, (void*) gc, (void*) dd) << std::endl;
 }
 
 static void termgd_metric_info(int c, const pGEcontext gc,
@@ -93,7 +178,7 @@ static void termgd_metric_info(int c, const pGEcontext gc,
 
 static void termgd_mode(int mode, pDevDesc dd)
 {
-    std::println("mode");
+    std::cout << std::format("mode={} dd={}",mode,  (void*) dd) << std::endl;
 }
 
 static void termgd_new_page(const pGEcontext gc, pDevDesc dd)
