@@ -4,11 +4,11 @@
 #' Start a graphics device in the terminal
 #'
 #' @param terminal graphic protocol. One of: 'kitty', 'iterm2', 'sixel'. Default is 'kitty'
-#' @param width: image width. Default is 640
-#' @param height: image height. Default is 480
+#' @param width: width in inches. Default is 7 inches
+#' @param height: height in inches. Default is 7 inches
 #' @param pointsize: font pointsize. Default is 12
 #' @export
-termgd <- function(protocol = "kitty", width = 640L, height = 480L, pointsize = 12L) {
-    invisible(.Call('_termgd_termgd', PACKAGE = 'termgd', protocol, width, height, pointsize))
+termgd <- function(width = 7L, height = 7L, pointsize = 12L, protocol = "kitty") {
+    invisible(.Call('_termgd_termgd', PACKAGE = 'termgd', width, height, pointsize, protocol))
 }
 

@@ -11,15 +11,15 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // termgd
-void termgd(std::string protocol, int width, int height, int pointsize);
-RcppExport SEXP _termgd_termgd(SEXP protocolSEXP, SEXP widthSEXP, SEXP heightSEXP, SEXP pointsizeSEXP) {
+void termgd(int width, int height, int pointsize, std::string protocol);
+RcppExport SEXP _termgd_termgd(SEXP widthSEXP, SEXP heightSEXP, SEXP pointsizeSEXP, SEXP protocolSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< std::string >::type protocol(protocolSEXP);
     Rcpp::traits::input_parameter< int >::type width(widthSEXP);
     Rcpp::traits::input_parameter< int >::type height(heightSEXP);
     Rcpp::traits::input_parameter< int >::type pointsize(pointsizeSEXP);
-    termgd(protocol, width, height, pointsize);
+    Rcpp::traits::input_parameter< std::string >::type protocol(protocolSEXP);
+    termgd(width, height, pointsize, protocol);
     return R_NilValue;
 END_RCPP
 }

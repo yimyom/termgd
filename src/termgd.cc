@@ -38,6 +38,7 @@
 #include <R.h> // THe standard R headers
 #include <R_ext/Rdynload.h> // to load external compiled code into R
 #include <Rinternals.h> // necessary for the all R structures
+using namespace Rcpp;
 
 // Rendering headers
 #define R_USE_PROTOTYPES 1 // define this before including the following
@@ -76,24 +77,41 @@ class CairoSurface
 
         ~CairoSurface()
         {
-            cairo_surface_write_to_png(surface, "test.png");
             if(context)
                 cairo_destroy(context);
             if(surface)
                 cairo_surface_destroy(surface);
         }
+
+        /*
+        void write_to_png(const std::string& file)
+        {
+            cairo_surface_write_to_png(surface, file.c_str());
+        }
+        */
+};
+
+class Plot
+{
+    public:
+        Plot(pGEcontext gc, pDevDesc dd)
+        {
+            surface = std::make_unique<CairoSurface>(int(std::ceil(dd->right)), int(std::ceil(dd->bottom)));
+        }
+
+    private:
+        std::unique_ptr<CairoSurface> surface;
 };
 
 // --------------------------------
 // Main Cairo surface storage
 // --------------------------------
-class CairoSurface;
 class Singleton
 {
     private:
         static Singleton* instance;
         static std::once_flag flag;
-        std::vector<CairoSurface> surfaces;
+        std::vector<Plot> plots;
 
         Singleton() {}
         Singleton(const Singleton&) = delete;
@@ -106,9 +124,9 @@ class Singleton
             return instance;
         }
 
-        std::vector<CairoSurface>& get_surfaces()
+        std::vector<Plot>& get_plots()
         {
-            return surfaces;
+            return plots;
         }
 
         static void destroy()
@@ -121,17 +139,50 @@ class Singleton
 Singleton* Singleton::instance = nullptr;
 std::once_flag Singleton::flag;
 
-// --------------------------------
-// Device driver actions
-// --------------------------------
-using namespace Rcpp;
 
+// --------------------------------
+// Device and plot management
+// --------------------------------
 static void termgd_activate(pDevDesc dd)
 {
-    std::cout << std::format("vector<CairoSurface>={}", Singleton::get_instance()->get_surfaces().size()) << std::endl;
-    std::println("activate");
+    // Create storage
+    auto ptr = Singleton::get_instance();
+
+    if(!ptr)
+        throw "Error activating termgd: cannot instantiate main data storage";
+    else
+    {
+        // Convert to Cairo points
+        dd->right = dd->right*72;
+        dd->bottom = dd->bottom*72;
+    }
 }
 
+static void termgd_new_page(const pGEcontext gc, pDevDesc dd)
+{
+    auto ptr = Singleton::get_instance();
+    if(ptr)
+    {
+        auto& plots = ptr->get_plots();
+        plots.emplace_back(gc, dd);
+    }
+    else
+        throw "Error: main data storage is corrupted";
+}
+
+static void termgd_deactivate(pDevDesc dd)
+{
+    Singleton::destroy();
+}
+
+static void termgd_close(pDevDesc dd)
+{
+    std::println("close");
+}
+
+
+// --------------------------------
+// --------------------------------
 static void termgd_circle(double x, double y, double r, const pGEcontext gc, pDevDesc dd)
 {
     std::cout << std::format("circle x={} y={} r={} gc={} dd={}", x,y,r, (void*) gc, (void*) dd) << std::endl;;
@@ -140,19 +191,6 @@ static void termgd_circle(double x, double y, double r, const pGEcontext gc, pDe
 static void termgd_clip(double x0, double x1, double y0, double y1, pDevDesc dd)
 {
     std::println("clip");
-}
-
-static void termgd_close(pDevDesc dd)
-{
-    std::println("close");
-}
-
-static void termgd_deactivate(pDevDesc dd)
-{
-    std::cout << Singleton::get_instance() << std::endl;
-    Singleton::destroy();
-    std::cout << Singleton::get_instance() << std::endl;
-    std::println("deactivate");
 }
 
 static Rboolean termgd_locator(double *x, double *y, pDevDesc dd)
@@ -179,11 +217,6 @@ static void termgd_metric_info(int c, const pGEcontext gc,
 static void termgd_mode(int mode, pDevDesc dd)
 {
     std::cout << std::format("mode={} dd={}",mode,  (void*) dd) << std::endl;
-}
-
-static void termgd_new_page(const pGEcontext gc, pDevDesc dd)
-{
-    std::println("new_page");
 }
 
 static void termgd_path(double* x, double* y, int npoly, int *nper,
@@ -228,10 +261,6 @@ static void termgd_size(double *left, double *right,
 		     double *bottom, double *top,
 		     pDevDesc dd)
 {
-    *left = dd->left;
-    *right = dd->right;
-    *bottom = dd->bottom;
-    *top = dd->top;
     std::println("size");
 }
 
@@ -293,12 +322,12 @@ static void termgd_release_mask(SEXP ref, pDevDesc dd)
 //' Start a graphics device in the terminal
 //'
 //' @param terminal graphic protocol. One of: 'kitty', 'iterm2', 'sixel'. Default is 'kitty'
-//' @param width: image width. Default is 640
-//' @param height: image height. Default is 480
+//' @param width: width in inches. Default is 7 inches
+//' @param height: height in inches. Default is 7 inches
 //' @param pointsize: font pointsize. Default is 12
 //' @export
 // [[Rcpp::export]]
-void termgd(std::string protocol="kitty", int width=640, int height=480, int pointsize=12)
+void termgd(int width=7, int height=7, int pointsize=12, std::string protocol="kitty")
 {
     if(protocol != "kitty" && protocol != "iterm2" && protocol != "sixel")
         stop("Invalid protocol. Valid options: 'kitty', 'iterm2', 'sixel'.");
@@ -357,8 +386,8 @@ void termgd(std::string protocol="kitty", int width=640, int height=480, int poi
             // Screen Dimensions in pts
 			dev->left = 0.0;
 			dev->top = 0.0;
-			dev->right = 480.0;
-			dev->bottom = 480.0;
+			dev->right = 7.0; // 7 inches
+			dev->bottom = 7.0; // 7 inches
 
             // Magic constants copied from other graphics devices
             // nominal character sizes in pts
