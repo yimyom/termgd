@@ -1,23 +1,15 @@
-#' termgd: Terminal graphics device
-#'
-#' Terminal Graphics Device
-#'
 #' @name termgd-package
-#' @keywords internal
-#' @useDynLib termgd
-#'
+#' @useDynLib termgd, .registration=TRUE
 "_PACKAGE"
 
-#' @importFrom glue glue
-.onLoad <- function(libname, pkgname)
-{
-    version <- utils::packageVersion(pkgname) 
-    packageStartupMessage(glue::glue('{pkgname}: a Terminal Graphics Device v{version}'))
-}
+#.onLoad <- function(libname, pkgname)
+#{
+#    cat('onload termgd: an R graphics device for modern R terminals with support for graphics and images\n')
+#}
 
 #' @importFrom grDevices dev.list dev.off
-.onUnload <- function(libpath)
+.onUnload <- function (libpath)
 {
-    libray.dynam.unload('termgd', libpath)
+  termgd_close(all = TRUE)
+  library.dynam.unload("termgd", libpath)
 }
-#### useDynLib termgd, .registration=TRUE

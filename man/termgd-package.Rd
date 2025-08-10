@@ -3,9 +3,9 @@
 \docType{package}
 \name{termgd-package}
 \alias{termgd-package}
-\title{termgd: Terminal graphics device}
+\title{termgd: Terminal R Graphics Device}
 \description{
-Terminal Graphics Device
+A graphics device for terminals supporting graphics protocols such as Kitty protocol, iTerm2 protocol or Sixel graphics. These terminals can display real graphics (not ASCII art), so it is possible to plot directly within a terminal even through a remote SSH session.
 }
 \seealso{
 Useful links:
@@ -19,4 +19,3 @@ Useful links:
 \strong{Maintainer}: David Bellot \email{david.bellot@gmail.com}
 
 }
-\keyword{internal}

@@ -1,3 +1,8 @@
-# termg 0.0.9
+# termgd 0.0.1
 
-* Initial release
+- Using unigd as a backend
+
+# termgd 0.0.0
+
+* Initial coding
+* Some experimentations
