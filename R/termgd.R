@@ -32,7 +32,6 @@
 #'
 #' @return No return value, called to initialize graphics device.
 #'
-#' @importFrom unigd ugd
 #' @export
 #'
 #' @examples
@@ -64,23 +63,6 @@ termgd <- function(
     print(protocol)
     protocol <- match.arg(protocol, choices=c('auto','kitty','iterm2','sixel'))
 
-    # build unigd graphics device
-    udev = ugd(width/zoom, height/zoom, bg, pointsize, system_fonts,
-               user_fonts, reset_par)
-
-    # attach termgd logic to unigd callbacks
-    attached = termgd_attach(udev, protocol, silent)
-    cat('attached=', attached, '\n')
-
-    if(attached && !silent)
-    {
-        cat('Termgd: a graphics device for terminal with support for graphics and images\n')
-    }
-    else
-    {
-        dev.off(which = udev)
-        stop('Failed to start the graphics device')
-    }
 }
 
 #' Close a termgd device
@@ -94,7 +76,6 @@ termgd <- function(
 #' @return Number and name of the new active device (after the specified device has been shut down).
 #'
 #' @importFrom grDevices dev.cur
-#' @importFrom unigd ugd_close
 #' @export
 #'
 #' @examples
@@ -111,5 +92,4 @@ termgd <- function(
 #' }
 termgd_close <- function(which = dev.cur(), all = FALSE)
 {
-    ugd_close(which, all) # todo: only close termgd client devices?
 }

@@ -16,18 +16,12 @@ the terminal emulator supports one of the following graphics protocol: kitty, iT
 While the kitty protocol is the most efficient and advanced, even sixel graphics can be used on
 the venerable xterm terminal emulator.
 
-The package has many options to display inline or in a fixed zone of the terminal emulator (if
+The package has many options to display inline or in a fixed zone of the terminal (if
 supported).
 
 ## Features
 
 <!--
-* Fast plotting
-* Interactive plot viewer (client)
-* Supports multiple clients concurrently
-* Plot resizing and history
-* Export various image formats (SVG, PNG, PDF, EPS, ...)
-* Powered by [`unigd`](https://github.com/yimyom/unigd)
 -->
 
 ## Demo
@@ -58,10 +52,8 @@ See [system requirements](https://yimyom.github.io/termgd/articles/installation.
 <!--
 - For users:
   - [How to get started](https://yimyom.github.io/termgd/articles/a01_how-to-get-started.html)
-  - [Plotting in `unigd`](https://yimyom.github.io/unigd/articles/b00_guide.html)
   - [Function reference](https://yimyom.github.io/termgd/reference/index.html)
 -->
-  <!-- - [Benchmarks](https://yimyom.github.io/termgd/articles/c02_benchmarks.html) -->
 <!--
   - IDEs &amp; evironments:
     - [VS Code](https://yimyom.github.io/termgd/articles/b01_vscode.html)
@@ -78,7 +70,7 @@ The various components of `termgd` are written in C++ and R. We welcome contribu
 
 ## About &amp; License
 
-Depends on `cpp11`.
+Depends on `cpp4r`.
 
 This project is licensed GPL v3.0.
 
