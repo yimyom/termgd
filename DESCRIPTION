@@ -1,19 +1,27 @@
 Package: termgd
-Version: 0.0.2
-Title: Terminal R Graphics Device to display graphics directly into a terminal
-Author: David Bellot [aut, cre, cph]
-Maintainer: David Bellot <david.bellot@gmail.com>
-Authors@R: person("David", "Bellot", role = c("aut", "cre", "cph"), email = "david.bellot@gmail.com")
-Depends: R (>= 2.7.0)
-Imports: grDevices, graphics
 Type: Package
+Title: Terminal R Graphics Device to display graphics directly into a terminal
+Version: 0.0.2
+Authors@R: c(
+    person(
+        given = "David",
+        family = "Bellot",
+        role = c("aut", "cre", "cph"),
+        email = "david.bellot@gmail.com"),
+        comment = c(ORCID = "0000-0001-0002-0003"))
+    )
+Suggests:
+    knitr,
+    rmarkdown
+Depends: R(>= 4.0.0)
 Description: R Graphics Device to display graphics directly into a terminal with support for graphics protocol like kitty, iTerm2 and sixel. Graphics can be displayed when R runs into a terminal, even through a remote connection like ssh.
 License: GPL (>= 3)
-LinkingTo: cpp11
-Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
-Encoding: UTF-8
 BugReports: https://github.com/yimyom/termgd/issues
-VignetteBuilder: knitr
-SystemRequirements: cairo (>= 1.2 http://www.cairographics.org/) C++20
 URL: https://github.com/yimyom/termgd
+RoxygenNote: 7.3.3
+Encoding: UTF-8
+NeedsCompilation: yes
+VignetteBuilder: knitr
+LinkingTo: cpp4r
+Roxygen: list(markdown = TRUE)
+SystemRequirements: cairo (>= 1.2 http://www.cairographics.org/) C++20
