@@ -1,6 +1,0 @@
-CXX_STD = CXX20
-
-all: clean
-
-clean:
-	rm -f $(SHLIB) $(OBJECTS)
