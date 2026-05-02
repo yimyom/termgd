@@ -1,134 +1,72 @@
-# termgd: a terminal graphics device for R
-# Copyright (C) 2026 David Bellot <david.bellot@gmail.com>
-# 
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-# 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-# 
-# You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+### Copyright (C) 2004-2007 Simon Urbanek
+### License: GPL v2
 
-#' Terminal graphic device
-#'
-#' Initialize a termgd graphics device and try to automatically find
-#' the best image protocol used by the terminal unless specified.
-#'
-#' @param width Initial plot width (pixels).
-#' @param height Initial plot height (pixels).
-#' @param zoom Initial plot zoom level (For example: 2 corresponds
-#'   to 200%, 0.5 would be 50%.).
-#' @param bg Background color.
-#' @param pointsize Graphics device point size.
-#' @param system_fonts Named list of font names to be aliased with
-#'   fonts installed on your system. If unspecified, the R default
-#'   families `sans`, `serif`, `mono` and `symbol`
-#'   are aliased to the family returned by
-#'   `systemfonts::font_info()`.
-#' @param user_fonts Named list of fonts to be aliased with font files
-#'   provided by the user rather than fonts properly installed on the
-#'   system. The aliases can be fonts from the fontquiver package,
-#'   strings containing a path to a font file, or a list containing
-#'   `name` and `file` elements with `name` indicating
-#'   the font alias in the SVG output and `file` the path to a
-#'   font file.
-#' @param silent When set to `FALSE` no information will be printed to console.
-#' @param reset_par If set to `TRUE`, global graphics parameters will be saved
-#'   on device start and reset every time the plots are cleared (see
-#'   [graphics::par()]).
-#'
-#' @return No return value, called to initialize graphics device.
-#'
-#' @importFrom unigd ugd
-#' @export
-#'
-#' @examples
-#' \dontrun{
-#'
-#' termgd() # Initialize graphics device
-#'
-#' # Plot something
-#' x <- seq(0, 3 * pi, by = 0.1)
-#' plot(x, sin(x), type = 'l')
-#'
-#' dev.off() # alternatively: termgd_close()
-#' }
-termgd <- function(
-               protocol = c('auto', 'kitty', 'iterm2', 'sixel'),
-               width = getOption('termgd.width', 720),
-               height = getOption('termgd.height', 576),
-               zoom = getOption('termgd.zoom', 1),
-               bg = getOption('termgd.bg', 'white'),
-               pointsize = getOption('termgd.pointsize', 12),
-               system_fonts = getOption('termgd.system_fonts', list()),
-               user_fonts = getOption('termgd.user_fonts', list()),
-               reset_par = getOption('termgd.reset_par', FALSE),
-               verbose = getOption('termgd.verbose', FALSE))
+termgd <- function(width=640, height=480, pointsize=12, bg="transparent", canvas="white", units="px", dpi="auto", ...)
 {
-    if(missing(protocol))
-        protocol = 'auto'
+	if(length(units)!=1 || ! units %in% c("px","pt","in","cm","mm"))
+		stop("invalid unit (supported are px, pt, in, cm and mm)")
 
-    udev <- unigd::ugd(
-          width / zoom,
-          height / zoom,
-          bg,
-          pointsize,
-          system_fonts,
-          user_fonts,
-          reset_par
-        )
-    icecream::ic(udev)
+    ## res is used in bitmap wrappers to set dpi
+    ## the default is NA so we only honor it if it's set to a non-default value
+    res <- list(...)$res
 
-    attached = termgd__(udev)
+    if(!is.null(res) && all(!is.na(res)))
+        dpi <- res
 
-    if(attached)
-    {
-        if(verbose)
-        {
-            cat(sprintf('termgd graphics device using protocol %s\n', protocol))
-            cat(termgd_details_(udev))
-        }
-    }
-    else
-    {
-        dev.off(udev)
-        stop('termgd: failed to start the graphics device')
-    }
+	if(any(dpi=="auto" || dpi==""))
+        dpi <- 0
+
+	if (length(dpi)!=1 || !is.numeric(dpi) || dpi<0)
+		stop("invalid dpi specification (must be 'auto' or a positive number)")
+	dpi <- as.double(dpi)
+	## unit multiplier: >0 mpl to get inches, <0 mpl to get device pixels
+	umpl <- as.double(c(-1, 1/72, 1, 1/2.54, 1/25.4)[units==c("px","pt","in","cm","mm")])
+
+	gdn<-.External('termgd_create_new_device',
+                   width, height, pointsize, bg, canvas, umpl, dpi, ..., PACKAGE='termgd')
+	par(bg=bg)
+	invisible(structure(gdn,class='termgd')
 }
 
-#' Close termgd device.
-#'
-#' This achieves the same effect as [grDevices::dev.off()],
-#' but will only close the device if it has the termgd type.
-#'
-#' @param which Which device (ID).
-#' @param all Should all running termgd devices be closed?
-#'
-#' @return Number and name of the new active device (after the specified device
-#'   has been shut down).
-#'
-#' @importFrom grDevices dev.cur
-#' @importFrom unigd ugd_close
-#' @export
-#'
-#' @examples
-#' \dontrun{
-#'
-#' termgd()
-#' hist(rnorm(100))  # draw something
-#' termgd_close()
-#'
-#' termgd()
-#' termgd()
-#' termgd()
-#' termgd_close(all = TRUE)
-#' }
-termgd_close <- function(which = dev.cur(), all = FALSE)
+termgd <- function()
 {
-    ugd_close(which, all) # todo: only close httpgd client devices?
+    ust <- c(unique(.supported.types), "freetype", "harfbuzz")
+    cap <- !is.na(match(ust, .Call("Rcairo_supported_types", PACKAGE="Cairo")))
+    names(cap) <- ust
+    cap
+}
+
+CairoFontMatch <- function(fontpattern="Helvetica",sort=FALSE,verbose=FALSE)
+{
+	if (typeof(fontpattern) != "character")
+		stop("fontname must be a character vector of length 1")
+
+	if (typeof(sort) != "logical")
+		stop("sort option must be a logical")
+
+	if (typeof(verbose) != "logical")
+		stop("verbose option must be a logical")
+
+	invisible(.External("cairo_font_match",fontpattern,sort,verbose,PACKAGE="Cairo"))
+}
+
+CairoFonts <- function(
+	   regular="Helvetica:style=Regular",
+	   bold="Helvetica:style=Bold",
+	   italic="Helvetica:style=Italic",
+	   bolditalic="Helvetica:style=Bold Italic,BoldItalic",
+	   symbol="Symbol", usePUA=TRUE)
+{
+	if (!is.null(regular) && typeof(regular) != "character")
+		stop("regular option must be a character vector of length 1")
+	if (!is.null(bold) && typeof(bold) != "character")
+		stop("bold option must be a character vector of length 1")
+	if (!is.null(italic) && typeof(italic) != "character")
+		stop("italic option must be a character vector of length 1")
+	if (!is.null(bolditalic) && typeof(bolditalic) != "character")
+		stop("bolditalic option must be a character vector of length 1")
+	if (!is.null(symbol) && typeof(symbol) != "character")
+		stop("symbol option must be a character vector of length 1")
+	invisible(.External("cairo_font_set", regular, bold, italic, bolditalic,
+		symbol, usePUA, PACKAGE="Cairo"))
 }
