@@ -1,13 +1,13 @@
-# DARMA_OPENMP_THREADS is a natural number between 1 and the number of cores
-PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS) -DARMA_OPENMP_THREADS=1
-PKG_LIBS = $(SHLIB_OPENMP_CXXFLAGS) $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS)
+ifdef DEBUG
+  XTRA_PKG_CPPFLAGS=-DJGD_DEBUG
+endif
 
-# Debugging
+ifeq "$(WIN)" "64"
+BITS=64
+else
+BITS=32
+endif
 
-# uncomment one of the following lines to enable debugging
-# PKG_CPPFLAGS = -UDEBUG -g
-# PKG_CPPFLAGS = -UDEBUG -g -I vendor/
+PKG_CPPFLAGS=-I. -Iwin$(BITS) $(XTRA_PKG_CPPFLAGS)
+PKG_LIBS=win$(BITS)/libcairo.a win$(BITS)/libpixman-1.a win$(BITS)/libpng.a win$(BITS)/libz.a -lgdi32 -lmsimg32 $(GRAPHAPP_LIB)
 
-# uncomment to disable compiler optimizations
-# PKG_CXXFLAGS = -Wall -O0 -pedantic
-CXX_STD = CXX23
