@@ -1,3 +1,7 @@
+# termgd 0.0.4
+
+*
+
 # termgd 0.0.3
 
-* Initial CRAN submission.
+* Initial experimental code

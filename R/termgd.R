@@ -1,26 +1,34 @@
-termgd <- function(width=640, height=480, pointsize=12, bg="transparent",
-                   canvas="white", units="px", dpi="auto", ...)
+#' Open a graphics device displaying plots in the terminal
+#'
+#' @param width,height Size of the plot in pixels.
+#' @param pointsize Default point size of text.
+#' @param bg Background colour.
+#' @param res Resolution in ppi, used to scale text and line widths.
+#' @param antialias Cairo antialiasing method.
+#' @param family,symbolfamily Default font family and font family used for symbols.
+#' @param protocol Terminal graphics protocol: `"kitty"` (the plot is updated
+#'   at every change), or `"iterm2"` / `"sixel"` (the plot is displayed once
+#'   the top-level R command that drew it has completed).
+#' @export
+termgd <- function(width = 640, height = 480, pointsize = 12, bg = "white", res = 72,
+                   antialias = c("default", "none", "gray", "subpixel"),
+                   family = "sans", symbolfamily = "Symbol",
+                   protocol = c("kitty", "iterm2", "sixel"))
 {
-	if(length(units)!=1 || ! units %in% c("px","pt","in","cm","mm"))
-		stop("invalid unit (supported are px, pt, in, cm and mm)")
+    antialias <- match.arg(antialias)
+    antialias <- match(antialias, c("default", "none", "gray", "subpixel"))
+    protocol <- match.arg(protocol)
+    termgd_open_(as.integer(width), as.integer(height), pointsize, bg, as.integer(res),
+                 antialias, family, symbolfamily, protocol)
+    invisible()
+}
 
-    ## res is used in bitmap wrappers to set dpi
-    ## the default is NA so we only honor it if it's set to a non-default value
-    res <- list(...)$res
-
-    if(!is.null(res) && all(!is.na(res)))
-        dpi <- res
-
-	if(any(dpi=="auto" || dpi==""))
-        dpi <- 0
-
-	if(length(dpi)!=1 || !is.numeric(dpi) || dpi<0)
-		stop("invalid dpi specification (must be 'auto' or a positive number)")
-	dpi <- as.double(dpi)
-	## unit multiplier: >0 mpl to get inches, <0 mpl to get device pixels
-	umpl <- as.double(c(-1, 1/72, 1, 1/2.54, 1/25.4)[units==c("px","pt","in","cm","mm")])
-
-	gdn <- termgd_create_new_device(width, height, pointsize, bg, canvas, umpl, dpi, ..., PACKAGE='termgd')
-	par(bg=bg)
-	invisible(structure(gdn,class='termgd'))
+#' Display (again) the current plot of the termgd device
+#' @export
+show_plot <- function()
+{
+    if(!identical(names(dev.cur()), "termgd"))
+        stop("the current device is not a termgd device")
+    termgd_show_plot()
+    invisible()
 }

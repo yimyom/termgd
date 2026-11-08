@@ -1,7 +1,7 @@
 Package: termgd
 Type: Package
 Title: Terminal R Graphics Device to display graphics and plots in a terminal
-Version: 0.0.3
+Version: 0.0.4
 Authors@R: c(
     person(
         given = "David",
@@ -10,13 +10,13 @@ Authors@R: c(
         email = "david.bellot@gmail.com",
         comment = c(ORCID = "0000-0001-0002-0003")
     ))
-Depends: R(>= 4.0.0)
-Description: R Graphics Device to display graphics in a terminal whicch support for graphics protocols like kitty, iTerm2 and sixel.
+Depends: R(>= 4.3.0)
+Description: R Graphics Device to display graphics in a terminal with support for graphics protocols kitty, iTerm2 and sixel
 License: GPL (>= 3)
-BugReports: https://github.com/yimyom/termgd/issues
 URL: https://github.com/yimyom/termgd
-RoxygenNote: 7.3.3
+BugReports: https://github.com/yimyom/termgd/issues
 Encoding: UTF-8
 NeedsCompilation: yes
 LinkingTo: cpp11
-SystemRequirements: C++23
+SystemRequirements: C++23, GNU make, pkg-config, cairo, pango, fontconfig
+Config/roxygen2/version: 8.1.1
