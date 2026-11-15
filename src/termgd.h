@@ -20,26 +20,119 @@
 #ifndef STRICT_R_HEADERS
 #define STRICT_R_HEADERS
 #endif
+#include <cpp11.hpp>
 #include <Rinternals.h>
 #include <R_ext/GraphicsEngine.h>
 
 #include <cairo/cairo.h>
 #include <pango/pangocairo.h>
+#include "gfxterm/gfxterm.h"
 
 // glib defines TRUE/FALSE as macros, which would hide R's Rboolean enumerators
 #undef TRUE
 #undef FALSE
 
-#include "gfxterm/gfxterm.h"
 
-/// Terminal graphics protocol used to display the plots
-enum class GfxProtocol { kitty, iterm2, sixel };
+class termgd;
+
+/// Run f() as the boundary between C++ and R's C code. cpp11::stop() and cpp11::warning() report R
+/// conditions as C++ exceptions, which must not propagate into R: translate them back, as the
+/// BEGIN_CPP11/END_CPP11 macros do for functions called with .Call().
+template <typename F> auto guarded(F&& f) -> decltype(f())
+{
+    SEXP token = R_NilValue;
+    char message[1024] = "";
+    try
+    {
+        return f();
+    }
+    catch(cpp11::unwind_exception& e)
+    {
+        token = e.token;
+    }
+    catch(std::exception& e)
+    {
+        std::strncpy(message, e.what(), sizeof(message) - 1);
+    }
+    catch(...)
+    {
+        std::strncpy(message, "C++ error (unknown cause)", sizeof(message) - 1);
+    }
+    if(message[0] != '\0')
+        Rf_errorcall(R_NilValue, "%s", message);
+    R_ContinueUnwind(token);
+}
+
+/// Adapts a termgd member function to the C callback R expects:
+/// the pDevDesc argument R appends is turned into the object pointer.
+enum class DevArg {last, first, none};
+
+template<auto Method, DevArg Pos = DevArg::last>
+struct Bind;
+
+template<typename R, typename... Args, R (termgd::*Method)(Args...)>
+struct Bind<Method, DevArg::last>
+{
+    static R call(Args... args, pDevDesc dd)
+    {
+        return guarded([&]() -> R { return (static_cast<termgd*>(dd->deviceSpecific)->*Method)(args...); });
+    }
+};
+
+template<typename R, typename... Args, R (termgd::*Method)(Args...)>
+struct Bind<Method, DevArg::first>
+{
+    static R call(pDevDesc dd, Args... args)
+    {
+        return guarded([&]() -> R { return (static_cast<termgd*>(dd->deviceSpecific)->*Method)(args...); });
+    }
+};
+
+template<typename R, typename... Args, R (termgd::*Method)(Args...)>
+struct Bind<Method, DevArg::none>
+{
+    static R call(Args... args)
+    {
+        return guarded([&]() -> R { });
+    }
+};
+
+/// Index of the first free slot of a resource table (the table grows if full)
+template <typename T> int newIndex(std::vector<T*>& table)
+{
+    for(size_t i = 0; i < table.size(); i++)
+        if(table[i] == nullptr)
+            return static_cast<int>(i);
+    table.push_back(nullptr);
+    return static_cast<int>(table.size() - 1);
+}
+
+// ----------------------------------------------------------------
+// Misc.
+// ----------------------------------------------------------------
+
+void CairoCol(unsigned int col, double* R, double* G, double* B);
+cairo_extend_t CairoExtend(int extend);
+cairo_pattern_t* CairoLinearGradient(SEXP gradient);
+cairo_pattern_t* CairoRadialGradient(SEXP gradient);
+cairo_operator_t CairoOperator(int op);
+cairo_surface_t* createImageSurface(unsigned int* raster, int w, int h, std::vector<unsigned char>& imageData);
+PangoFontDescription* PG_getFont(const pGEcontext gc, double fs, const char* family, const char* symbolfamily);
+PangoLayout* PG_layout(PangoFontDescription* desc, cairo_t* cc, const char* str);
+void PG_text_extents(cairo_t*, PangoLayout* layout, gint* lbearing, gint* rbearing, gint* width, gint* ascent, gint* descent, int ink);
+void applyFontVar(cairo_t* cc, cairo_font_face_t* cairo_face, SEXP font, int num_var);
+
+// ----------------------------------------------------------------
+// Device main class
+// ----------------------------------------------------------------
+
+Rboolean onTaskDone(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible, void* data);
 
 class termgd
 {
     public:
-        termgd(int width, int height, double pointsize, int bg, int res, int antialias,
-               std::string family, std::string symbolfamily, GfxProtocol protocol);
+        termgd(int width, int height, double pointsize, int bg, int res, std::string antialias,
+               std::string family, std::string symbolfamily, std::string protocol);
         ~termgd();
 
         termgd(const termgd&) = delete;
@@ -53,74 +146,63 @@ class termgd
         void flush();
 
     private:
-        // ---- R device callbacks (the pDevDesc argument is dropped) ----
-        void Cairo_Size(double* left, double* right, double* bottom, double* top);
-        void Cairo_Mode(int mode);
-        void Cairo_NewPage(const pGEcontext gc);
-        void Cairo_Clip(double x0, double x1, double y0, double y1);
-        void Cairo_Rect(double x0, double y0, double x1, double y1, const pGEcontext gc);
-        void Cairo_Circle(double x, double y, double r, const pGEcontext gc);
-        void Cairo_Line(double x1, double y1, double x2, double y2, const pGEcontext gc);
-        void Cairo_Polyline(int n, double* x, double* y, const pGEcontext gc);
-        void Cairo_Polygon(int n, double* x, double* y, const pGEcontext gc);
-        void Cairo_Path(double* x, double* y, int npoly, int* nper, Rboolean winding, const pGEcontext gc);
-        void Cairo_Raster(unsigned int* raster, int w, int h, double x, double y, double width, double height,
-                          double rot, Rboolean interpolate, const pGEcontext gc);
-        void PangoCairo_MetricInfo(int c, const pGEcontext gc, double* ascent, double* descent, double* width);
-        double PangoCairo_StrWidth(const char* str, const pGEcontext gc);
-        void PangoCairo_Text(double x, double y, const char* str, double rot, double hadj, const pGEcontext gc);
-        SEXP Cairo_SetPattern(SEXP pattern);
-        void Cairo_ReleasePattern(SEXP ref);
-        SEXP Cairo_SetClipPath(SEXP path, SEXP ref);
-        void Cairo_ReleaseClipPath(SEXP ref);
-        SEXP Cairo_SetMask(SEXP mask, SEXP ref);
-        void Cairo_ReleaseMask(SEXP ref);
-        SEXP Cairo_DefineGroup(SEXP source, int op, SEXP destination);
-        void Cairo_UseGroup(SEXP ref, SEXP trans);
-        void Cairo_ReleaseGroup(SEXP ref);
-        void Cairo_Stroke(SEXP path, const pGEcontext gc);
-        void Cairo_Fill(SEXP path, int rule, const pGEcontext gc);
-        void Cairo_FillStroke(SEXP path, int rule, const pGEcontext gc);
-        void Cairo_Glyph(int n, int* glyphs, double* x, double* y, SEXP font, double size, int colour, double rot);
+        void activate();
+        void circle(double x, double y, double r, const pGEcontext gc);
+        void clip(double x0, double x1, double y0, double y1);
+        void close();
+        void deactivate();
+        Rboolean locator(double* x, double* y);
+        void line(double x1, double y1, double x2, double y2, const pGEcontext gc);
+        void metric_info(int c, const pGEcontext gc, double* ascent, double* descent, double* width);
+        void mode(int mode);
+        void new_page(const pGEcontext gc);
+        void polygon(int n, double* x, double* y, const pGEcontext gc);
+        void polyline(int n, double* x, double* y, const pGEcontext gc);
+        void rect(double x0, double y0, double x1, double y1, const pGEcontext gc);
+        void path(double* x, double* y, int npoly, int* nper, Rboolean winding, const pGEcontext gc);
+        void raster(unsigned int* raster, int w, int h, double x, double y, double width, double height, double rot, Rboolean interpolate, const pGEcontext gc);
+        SEXP cap();
+        void size(double* left, double* right, double* bottom, double* top);
+        double str_width(const char* str, const pGEcontext gc);
+        void text(double x, double y, const char* str, double rot, double hadj, const pGEcontext gc);
+        void on_exit();
+        Rboolean new_frame_confirm();
+        void event_helper(int code);
+        int hold_flush(int level);
+        SEXP set_pattern(SEXP pattern);
+        void release_pattern(SEXP ref);
+        SEXP set_clip_path(SEXP path, SEXP ref);
+        void release_clip_path(SEXP ref);
+        SEXP set_mask(SEXP mask, SEXP ref);
+        void release_mask(SEXP ref);
+        SEXP define_group(SEXP source, int op, SEXP destination);
+        void use_group(SEXP ref, SEXP trans);
+        void release_group(SEXP ref);
+        void stroke(SEXP path, const pGEcontext gc);
+        void fill(SEXP path, int rule, const pGEcontext gc);
+        void fill_stroke(SEXP path, int rule, const pGEcontext gc);
+        static SEXP capabilities(SEXP capabilities);
+        void glyph(int n, int* glyphs, double* x, double* y, SEXP font, double size, int colour, double rot);
 
-        // ---- drawing helpers ----
-        void play(SEXP fn);
-        void CairoColor(unsigned int col);
-        void CairoLineType(const pGEcontext gc);
-        bool implicitGroup();
-        bool cairoBegin();
-        void cairoEnd(bool grouping);
-        void cairoFill(const pGEcontext gc);
-        void cairoStroke(const pGEcontext gc);
-
-        void cairoRectPath(double x0, double y0, double x1, double y1);
-        void cairoRect(double x0, double y0, double x1, double y1, const pGEcontext gc, int op);
-        void cairoCirclePath(double x, double y, double r);
-        void cairoCircle(double x, double y, double r, const pGEcontext gc, int op);
-        void cairoLinePath(double x1, double y1, double x2, double y2);
-        void cairoLine(double x1, double y1, double x2, double y2, const pGEcontext gc);
-        void cairoPolylinePath(int n, double* x, double* y);
-        void cairoPolyline(int n, double* x, double* y, const pGEcontext gc);
-        void cairoPolygonPath(int n, double* x, double* y);
-        void cairoPolygon(int n, double* x, double* y, const pGEcontext gc, int op);
-        void cairoPathPath(double* x, double* y, int npoly, int* nper);
-        void cairoPath(double* x, double* y, int npoly, int* nper, Rboolean winding, const pGEcontext gc, int op);
-
-        // ---- patterns, clipping paths, masks, groups ----
-        cairo_pattern_t* CairoTilingPattern(SEXP pattern);
-        cairo_pattern_t* CairoCreatePattern(SEXP pattern);
-        void CairoPatternFill(SEXP ref);
-        cairo_path_t* CairoCreateClipPath(SEXP clipPath);
-        void CairoReuseClipPath(cairo_path_t* cairo_clippath);
-        cairo_pattern_t* CairoCreateMask(SEXP mask);
-        cairo_pattern_t* CairoCreateGroup(SEXP src, int op, SEXP dst);
-        void CairoStrokePath(SEXP path, const pGEcontext gc);
-        void CairoFillPath(SEXP path, int rule, const pGEcontext gc);
-        void CairoFillStrokePath(SEXP path);
-        void CairoFillStroke(SEXP path, int rule, const pGEcontext gc, int op);
-
-        // ---- terminal display ----
-        void present(bool again);
+        // Cairo functions
+        void Cairo_color(unsigned int col);
+        void Cairo_line_type(const pGEcontext gc);
+        bool Cairo_begin();
+        void Cairo_end(bool grouping);
+        void Cairo_fill(const pGEcontext gc);
+        void Cairo_stroke(const pGEcontext gc);
+        void Cairo_rect(double x0, double y0, double x1, double y1, const pGEcontext gc, int op);
+        void Cairo_circle(double x, double y, double r, const pGEcontext gc, int op);
+        void Cairo_polyline_path(int n, double* x, double* y);
+        void Cairo_polygon_path(int n, double* x, double* y);
+        void Cairo_polygon(int n, double* x, double* y, const pGEcontext gc, int op);
+        void Cairo_path_path(double* x, double* y, int npoly, int* nper);
+        void Cairo_path(double* x, double* y, int npoly, int* nper, Rboolean winding, const pGEcontext gc, int op);
+        cairo_path_t* Cairo_create_clip_path(SEXP clipPath);
+        cairo_pattern_t* Cairo_create_mask(SEXP mask);
+        cairo_pattern_t* Cairo_create_group(SEXP src, int op, SEXP dst);
+        void Cairo_fill_stroke_path(SEXP path);
+        void Cairo_fill_stroke(SEXP path, int rule, const pGEcontext gc, int op);
 
         // ---- Cairo state ----
         int windowWidth;
@@ -137,19 +219,21 @@ class termgd
         cairo_t* cc = nullptr;
         cairo_surface_t* cs = nullptr;
         std::vector<cairo_pattern_t*> patterns;
-        std::vector<cairo_path_t*> clippaths;
+        std::vector<cairo_path_t*> clip_paths;
         std::vector<cairo_pattern_t*> masks;
         std::vector<cairo_pattern_t*> groups;
-        cairo_pattern_t* nullGroup = nullptr;
-        int currentMask = -1;
-        int currentGroup = -1;
+        cairo_pattern_t* null_group = nullptr;
+        int current_mask = -1;
+        int current_group = -1;
         int appending = 0;
 
         // ---- terminal state ----
-        GfxProtocol protocol;
-        std::unique_ptr<TerminalGraphics> gfx;
+        std::string protocol; /// Chosen protocol (kitty, iterm2 or sixel)
+        std::unique_ptr<TerminalGraphics> gfx; /// Render and display into a terminal
         std::string callback_name;
-        uint32_t image_id = 0;
-        bool dirty = false;   ///< surface changed since last display
-        bool placed = false;  ///< current page already has an image on screen (kitty updates in place)
+
+        bool surface_has_changed = false;   /// The Cairo surface has changed since last display
+        bool placed = false;  /// current page already has an image on screen (kitty updates in place)
+
+        uint32_t kitty_image_id = 0; /// Current image id
 };

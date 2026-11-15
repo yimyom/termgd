@@ -10,15 +10,22 @@
 #'   at every change), or `"iterm2"` / `"sixel"` (the plot is displayed once
 #'   the top-level R command that drew it has completed).
 #' @export
-termgd <- function(width = 640, height = 480, pointsize = 12, bg = "white", res = 72,
+termgd <- function(width = 640, height = 480, pointsize = 12,
+                   bg = "white", res = 72,
                    antialias = c("default", "none", "gray", "subpixel"),
                    family = "sans", symbolfamily = "Symbol",
                    protocol = c("kitty", "iterm2", "sixel"))
 {
+    if(width<=0)
+        stop('Invalid width argument (<= 0)')
+    if(height<=0)
+        stop('Invalid height argument (<= 0)')
+    if(pointsize<=0)
+        stop('Invalid pointsize argument (<= 0)')
+
     antialias <- match.arg(antialias)
-    antialias <- match(antialias, c("default", "none", "gray", "subpixel"))
     protocol <- match.arg(protocol)
-    termgd_open_(as.integer(width), as.integer(height), pointsize, bg, as.integer(res),
+    termgd_open(as.integer(width), as.integer(height), pointsize, bg, as.integer(res),
                  antialias, family, symbolfamily, protocol)
     invisible()
 }

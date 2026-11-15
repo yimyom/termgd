@@ -6,10 +6,10 @@
 #include <R_ext/Visibility.h>
 
 // termgd.cpp
-void termgd_open_(int width, int height, double pointsize, cpp11::sexp bg, int res, int antialias, std::string family, std::string symbolfamily, std::string protocol);
-extern "C" SEXP _termgd_termgd_open_(SEXP width, SEXP height, SEXP pointsize, SEXP bg, SEXP res, SEXP antialias, SEXP family, SEXP symbolfamily, SEXP protocol) {
+void termgd_open(int width, int height, double pointsize, cpp11::sexp bg, int res, std::string antialias, std::string family, std::string symbolfamily, std::string protocol);
+extern "C" SEXP _termgd_termgd_open(SEXP width, SEXP height, SEXP pointsize, SEXP bg, SEXP res, SEXP antialias, SEXP family, SEXP symbolfamily, SEXP protocol) {
   BEGIN_CPP11
-    termgd_open_(cpp11::as_cpp<cpp11::decay_t<int>>(width), cpp11::as_cpp<cpp11::decay_t<int>>(height), cpp11::as_cpp<cpp11::decay_t<double>>(pointsize), cpp11::as_cpp<cpp11::decay_t<cpp11::sexp>>(bg), cpp11::as_cpp<cpp11::decay_t<int>>(res), cpp11::as_cpp<cpp11::decay_t<int>>(antialias), cpp11::as_cpp<cpp11::decay_t<std::string>>(family), cpp11::as_cpp<cpp11::decay_t<std::string>>(symbolfamily), cpp11::as_cpp<cpp11::decay_t<std::string>>(protocol));
+    termgd_open(cpp11::as_cpp<cpp11::decay_t<int>>(width), cpp11::as_cpp<cpp11::decay_t<int>>(height), cpp11::as_cpp<cpp11::decay_t<double>>(pointsize), cpp11::as_cpp<cpp11::decay_t<cpp11::sexp>>(bg), cpp11::as_cpp<cpp11::decay_t<int>>(res), cpp11::as_cpp<cpp11::decay_t<std::string>>(antialias), cpp11::as_cpp<cpp11::decay_t<std::string>>(family), cpp11::as_cpp<cpp11::decay_t<std::string>>(symbolfamily), cpp11::as_cpp<cpp11::decay_t<std::string>>(protocol));
     return R_NilValue;
   END_CPP11
 }
@@ -24,7 +24,7 @@ extern "C" SEXP _termgd_termgd_show_plot() {
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
-    {"_termgd_termgd_open_",     (DL_FUNC) &_termgd_termgd_open_,     9},
+    {"_termgd_termgd_open",      (DL_FUNC) &_termgd_termgd_open,      9},
     {"_termgd_termgd_show_plot", (DL_FUNC) &_termgd_termgd_show_plot, 0},
     {NULL, NULL, 0}
 };
