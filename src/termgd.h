@@ -126,7 +126,6 @@ void applyFontVar(cairo_t* cc, cairo_font_face_t* cairo_face, SEXP font, int num
 // Device main class
 // ----------------------------------------------------------------
 
-Rboolean onTaskDone(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible, void* data);
 
 class termgd
 {
@@ -146,6 +145,9 @@ class termgd
         void flush();
 
     private:
+        Rboolean on_task_done(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible);
+        static Rboolean C_on_task_done(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible, void * data);
+
         void activate();
         void circle(double x, double y, double r, const pGEcontext gc);
         void clip(double x0, double x1, double y0, double y1);

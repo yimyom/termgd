@@ -11,25 +11,6 @@
 #include <R_ext/Callbacks.h>
 #include "icecream.hpp"
 
-void closeDevice(pDevDesc dd)
-{
-    delete static_cast<termgd*>(dd->deviceSpecific);
-}
-
-/// Called by R after every top-level task: display the finished plot
-Rboolean onTaskDone(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible, void* data)
-{
-    IC();
-    IC(succeeded, visible);
-    return guarded(
-        [&]() -> Rboolean
-        {
-            //static_cast<termgd*>(data)->flush();
-            return TRUE;
-        });
-    IC("______________");
-}
-
 // ----------------------------------------------------------------
 // Construction and device setup
 // ----------------------------------------------------------------
@@ -45,6 +26,7 @@ termgd::termgd(int width, int height, double pointsize, int bg, int res,
       symbolfamily(std::move(symbolfamily)),
       protocol(protocol)
 {
+    IC();
     int res0 = (res > 0) ? res : 72;
     /* Pango's default resolution is 96 dpi */
     fontscale = res0 / 96.0;
@@ -72,6 +54,7 @@ termgd::termgd(int width, int height, double pointsize, int bg, int res,
 
 termgd::~termgd()
 {
+    IC();
     if(!callback_name.empty())
         Rf_removeTaskCallbackByName(callback_name.c_str());
     for(auto g : groups)
@@ -191,7 +174,7 @@ bool termgd::open(pDevDesc dd)
     dd->deviceSpecific = this;
 
     callback_name = "termgd-" + std::to_string(reinterpret_cast<uintptr_t>(this));
-    Rf_addTaskCallback(onTaskDone, this, nullptr, callback_name.c_str(), nullptr);
+    Rf_addTaskCallback(termgd::C_on_task_done, this, nullptr, callback_name.c_str(), nullptr);
 
     IC(cs, cc, dd);
 
@@ -227,11 +210,13 @@ void termgd::present(bool again)
 */
 void termgd::show_plot()
 {
+    IC();
     //present(false);
 }
 
 void termgd::flush()
 {
+    IC();
     if(surface_has_changed)
         show_plot();
 }
@@ -265,6 +250,33 @@ void termgd::new_page(const pGEcontext gc)
     placed = false;
     */
 }
+
+/// Called by R after every top-level task: display the finished plot
+Rboolean termgd::on_task_done(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible)
+{
+    IC();
+    IC(succeeded, visible);
+    return guarded(
+        [&]() -> Rboolean
+        {
+            //static_cast<termgd*>(data)->flush();
+            return TRUE;
+        });
+    IC("______________");
+}
+
+Rboolean termgd::C_on_task_done(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible, void* data)
+{
+    IC();
+    return static_cast<termgd*>(data)->on_task_done(expr, value, succeeded, visible);
+}
+
+void termgd::close()
+{
+    IC();
+    delete this; //static_cast<termgd*>(dd->deviceSpecific);
+}
+
 
 // ---------------------------------------------------------------------------
 // R entry points (registered by cpp11)
@@ -303,7 +315,7 @@ void termgd_open(int width, int height, double pointsize, cpp11::sexp bg, int re
             if(!termgd_device->open(dev.get()))
                 cpp11::stop("unable to start device 'termgd'");
 
-            /* from here the device is owned by R, and the termgd object by the device (see closeDevice) */
+            // from here the device is owned by R, and the termgd object by the device
             pGEDevDesc gdd = GEcreateDevDesc(dev.release());
             auto raw_ptr = termgd_device.release();
             GEaddDevice2(gdd, "termgd");
@@ -321,8 +333,10 @@ void termgd_open(int width, int height, double pointsize, cpp11::sexp bg, int re
 
 [[cpp11::register]] void termgd_show_plot()
 {
+    IC();
     pDevDesc dd = GEcurrentDevice()->dev;
-    if(dd->close != closeDevice)
-        cpp11::stop("the current device is not a termgd device");
+    // TODO another test ?
+    //if(dd->close != closeDevice)
+    //    cpp11::stop("the current device is not a termgd device");
     static_cast<termgd*>(dd->deviceSpecific)->show_plot();
 }
