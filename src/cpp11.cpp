@@ -21,9 +21,17 @@ extern "C" SEXP _termgd_termgd_show_plot() {
     return R_NilValue;
   END_CPP11
 }
+// termgd.cpp
+cpp11::integers size();
+extern "C" SEXP _termgd_size() {
+  BEGIN_CPP11
+    return cpp11::as_sexp(size());
+  END_CPP11
+}
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
+    {"_termgd_size",             (DL_FUNC) &_termgd_size,             0},
     {"_termgd_termgd_open",      (DL_FUNC) &_termgd_termgd_open,      9},
     {"_termgd_termgd_show_plot", (DL_FUNC) &_termgd_termgd_show_plot, 0},
     {NULL, NULL, 0}

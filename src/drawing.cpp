@@ -10,11 +10,6 @@
 #include <fontconfig/fontconfig.h>
 #include "icecream.hpp"
 
-void termgd::activate()
-{
-    IC();
-}
-
 void termgd::circle(double x, double y, double r, const pGEcontext gc)
 {
     IC();
@@ -67,14 +62,10 @@ void termgd::clip(double x0, double x1, double y0, double y1)
     cairo_clip(cc);
 }
 
-void termgd::deactivate()
-{
-    IC();
-}
-
 Rboolean termgd::locator(double* x, double* y)
 {
     IC();
+    return TRUE;
 }
 
 void termgd::line(double x1, double y1, double x2, double y2, const pGEcontext gc)
@@ -292,14 +283,15 @@ void termgd::raster(unsigned int* raster, int w, int h, double x, double y, doub
 SEXP termgd::cap()
 {
     IC();
+    return R_NilValue;
 }
 
 void termgd::size(double* left, double* right, double* bottom, double* top)
 {
     IC();
     *left = 0.0;
-    *right = windowWidth;
-    *bottom = windowHeight;
+    *right = plot_width;
+    *bottom = plot_height;
     *top = 0.0;
 }
 
@@ -360,26 +352,6 @@ void termgd::text(double x, double y, const char* str, double rot, double hadj, 
     }
 }
 
-void termgd::on_exit()
-{
-    IC();
-}
-
-Rboolean termgd::new_frame_confirm()
-{
-    IC();
-}
-
-void termgd::event_helper(int code)
-{
-    IC();
-}
-
-int termgd::hold_flush(int level)
-{
-    IC();
-}
-
 SEXP termgd::set_pattern(SEXP pattern)
 {
     IC();
@@ -407,8 +379,8 @@ SEXP termgd::set_pattern(SEXP pattern)
                 /* Scale the drawing to fill the temporary group surface */
                 cairo_matrix_t tm;
                 cairo_matrix_init_identity(&tm);
-                cairo_matrix_scale(&tm, windowWidth / R_GE_tilingPatternWidth(pattern),
-                                   windowHeight / R_GE_tilingPatternHeight(pattern));
+                cairo_matrix_scale(&tm, plot_width / R_GE_tilingPatternWidth(pattern),
+                                   plot_height / R_GE_tilingPatternHeight(pattern));
                 cairo_matrix_translate(&tm, -R_GE_tilingPatternX(pattern), -R_GE_tilingPatternY(pattern));
                 cairo_set_matrix(cc, &tm);
                 /* Play the pattern function to build the pattern */
@@ -417,8 +389,8 @@ SEXP termgd::set_pattern(SEXP pattern)
                 cairo_tiling = cairo_pop_group(cc);
                 /* Scale the pattern to its proper size */
                 cairo_matrix_init_identity(&tm);
-                cairo_matrix_scale(&tm, windowWidth / R_GE_tilingPatternWidth(pattern),
-                                   windowHeight / R_GE_tilingPatternHeight(pattern));
+                cairo_matrix_scale(&tm, plot_width / R_GE_tilingPatternWidth(pattern),
+                                   plot_height / R_GE_tilingPatternHeight(pattern));
                 cairo_matrix_translate(&tm, -R_GE_tilingPatternX(pattern), -R_GE_tilingPatternY(pattern));
                 cairo_pattern_set_matrix(cairo_tiling, &tm);
                 cairo_pattern_set_extend(cairo_tiling, CairoExtend(R_GE_tilingPatternExtend(pattern)));

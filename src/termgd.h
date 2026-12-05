@@ -132,17 +132,17 @@ class termgd
     public:
         termgd(int width, int height, double pointsize, int bg, int res, std::string antialias,
                std::string family, std::string symbolfamily, std::string protocol);
-        ~termgd();
+        virtual ~termgd();
 
         termgd(const termgd&) = delete;
         termgd& operator=(const termgd&) = delete;
 
         /// Fill in the R device structure; returns false if Cairo failed
         bool open(pDevDesc dd);
-        /// Send the current surface to the terminal
-        void show_plot();
-        /// Show the surface only if it changed since it was last displayed
-        void flush();
+        void increase_image_id();
+        std::tuple<int,int> get_size();
+
+        void display();
 
     private:
         Rboolean on_task_done(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible);
@@ -206,9 +206,8 @@ class termgd
         void Cairo_fill_stroke_path(SEXP path);
         void Cairo_fill_stroke(SEXP path, int rule, const pGEcontext gc, int op);
 
-        // ---- Cairo state ----
-        int windowWidth;
-        int windowHeight;
+        int plot_width;
+        int plot_height;
         int bg;
         double startps;
         double fontscale;
@@ -230,12 +229,13 @@ class termgd
         int appending = 0;
 
         // ---- terminal state ----
-        std::string protocol; /// Chosen protocol (kitty, iterm2 or sixel)
-        std::unique_ptr<TerminalGraphics> gfx; /// Render and display into a terminal
+        int hold_level = 0;
+        uint32_t image_id = 0; // current image id
+
+        bool activated = false;
+        bool surface_has_changed = false;
+
+        std::string protocol; // chosen protocol (kitty, iterm2 or sixel)
+        std::unique_ptr<TerminalGraphics> gfx;
         std::string callback_name;
-
-        bool surface_has_changed = false;   /// The Cairo surface has changed since last display
-        bool placed = false;  /// current page already has an image on screen (kitty updates in place)
-
-        uint32_t kitty_image_id = 0; /// Current image id
 };

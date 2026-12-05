@@ -7,3 +7,7 @@ termgd_open <- function(width, height, pointsize, bg, res, antialias, family, sy
 termgd_show_plot <- function() {
   invisible(.Call(`_termgd_termgd_show_plot`))
 }
+
+size <- function() {
+  .Call(`_termgd_size`)
+}
