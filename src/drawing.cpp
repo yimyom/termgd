@@ -8,6 +8,8 @@
 #include "termgd.h"
 #include <cairo-ft.h>
 #include <fontconfig/fontconfig.h>
+
+#define ICECREAM_DISABLE
 #include "icecream.hpp"
 
 void termgd::circle(double x, double y, double r, const pGEcontext gc)

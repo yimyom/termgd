@@ -32,6 +32,44 @@
 #undef TRUE
 #undef FALSE
 
+#pragma once
+
+class ImageIdSingleton
+{
+  public:
+    // Get the single instance
+    static ImageIdSingleton &instance()
+    {
+        static ImageIdSingleton instance;
+        return instance;
+    }
+
+    // Get next unique id
+    int next()
+    {
+        return image_id++;
+    }
+
+    // Optional: peek at the current value without incrementing
+    int current() const
+    {
+        return image_id;
+    }
+
+    // Optional: reset (useful for testing or package unload)
+    void reset()
+    {
+        image_id = 0;
+    }
+
+  private:
+    ImageIdSingleton() = default; // private constructor
+    ImageIdSingleton(const ImageIdSingleton &) = delete;
+    ImageIdSingleton &operator=(const ImageIdSingleton &) = delete;
+
+    uint32_t image_id = 0;
+};
+
 
 class termgd;
 
@@ -125,7 +163,6 @@ void applyFontVar(cairo_t* cc, cairo_font_face_t* cairo_face, SEXP font, int num
 // ----------------------------------------------------------------
 // Device main class
 // ----------------------------------------------------------------
-
 
 class termgd
 {
@@ -230,7 +267,7 @@ class termgd
 
         // ---- terminal state ----
         int hold_level = 0;
-        uint32_t image_id = 0; // current image id
+        uint32_t image_id = ImageIdSingleton::instance().next();
 
         bool activated = false;
         bool surface_has_changed = false;

@@ -48,9 +48,6 @@ termgd::termgd(int width, int height, double pointsize, int bg, int res,
         gfx = std::make_unique<ITermGraphics>();
     else if(protocol=="sixel")
         gfx = std::make_unique<SixelGraphics>();
-
-    IC_CONFIG.disable();
-
 }
 
 termgd::~termgd()
@@ -192,6 +189,7 @@ std::tuple<int, int> termgd::get_size()
 
 void termgd::display()
 {
+    IC();
     std::vector<uint8_t> png;
     cairo_surface_write_to_png_stream(
         cs,
@@ -203,7 +201,9 @@ void termgd::display()
         },
         &png);
 
+    IC(image_id);
     image_id = gfx->send_image(png, image_id);
+    IC(image_id);
     gfx->display_at_cursor(image_id, 0);
     surface_has_changed = false;
 }
@@ -236,8 +236,8 @@ void termgd::deactivate()
    task callback, otherwise every intermediate step would end up in the terminal. */
 void termgd::mode(int mode)
 {
-    IC();
-    IC(mode);
+    //IC();
+    //IC(mode);
     surface_has_changed = mode==0;
 }
 
