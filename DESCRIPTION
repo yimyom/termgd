@@ -1,14 +1,13 @@
 Package: termgd
 Type: Package
 Title: Terminal R Graphics Device to display graphics and plots in a terminal
-Version: 0.0.4
+Version: 0.8
 Authors@R: c(
     person(
         given = "David",
         family = "Bellot",
         role = c("aut", "cre", "cph"),
-        email = "david.bellot@gmail.com",
-        comment = c(ORCID = "0000-0001-0002-0003")
+        email = "david.bellot@gmail.com"
     ))
 Depends: R(>= 4.3.0)
 Description: R Graphics Device to display graphics in a terminal with support for graphics protocols kitty, iTerm2 and sixel
