@@ -26,6 +26,7 @@
 
 #include <cairo/cairo.h>
 #include <pango/pangocairo.h>
+#define USING_R
 #include "gfxterm/gfxterm.h"
 
 // glib defines TRUE/FALSE as macros, which would hide R's Rboolean enumerators
