@@ -10,8 +10,8 @@ Authors@R: c(
         email = "david.bellot@gmail.com"
     ))
 Depends: R(>= 4.3.0)
-Description: R Graphics Device to display graphics in a terminal with support for graphics protocols kitty, iTerm2 and sixel
-License: GPL (>= 3)
+Description: R Graphics Device to display graphics in a terminal with support for graphics protocols kitty, iTerm2 and sixel. The device works in a terminal, over an SSH connection, and even inside tmux. All the plotting functions will display the graphics inside the terminal and scroll up alongside the rest of the text like any other text data. The main terminal graphics protocol are supported, like Kitty, iTerm2 and sixel. It means even the venerable xterm can display plots. Modern terminals are supported like Kitty and Wezterm or any terminal which impements one of the 3 protocol.
+License: GPL (>= 3) + file LICENSE
 URL: https://github.com/yimyom/termgd
 BugReports: https://github.com/yimyom/termgd/issues
 Encoding: UTF-8
