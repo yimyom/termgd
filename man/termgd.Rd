@@ -5,8 +5,8 @@
 \title{Open a graphics device displaying plots in the terminal}
 \usage{
 termgd(
-  width = 640,
-  height = 480,
+  width = 800,
+  height = 600,
   pointsize = 12,
   bg = "white",
   res = 72,

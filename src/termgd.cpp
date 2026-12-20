@@ -9,7 +9,6 @@
 #include <cstdlib>
 #include <exception>
 #include <R_ext/Callbacks.h>
-#include "icecream.hpp"
 
 // ----------------------------------------------------------------
 // Construction and device setup
@@ -26,7 +25,6 @@ termgd::termgd(int width, int height, double pointsize, int bg, int res,
     symbolfamily(std::move(symbolfamily)),
     protocol(protocol)
 {
-    IC();
     int res0 = (res > 0) ? res : 72;
     /* Pango's default resolution is 96 dpi */
     fontscale = res0 / 96.0;
@@ -52,7 +50,6 @@ termgd::termgd(int width, int height, double pointsize, int bg, int res,
 
 termgd::~termgd()
 {
-    IC();
     if(!callback_name.empty())
         Rf_removeTaskCallbackByName(callback_name.c_str());
     for(auto g : groups)
@@ -77,7 +74,6 @@ termgd::~termgd()
 
 bool termgd::open(pDevDesc dd)
 {
-    IC();
     cairo_status_t res;
 
     cs = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, plot_width, plot_height);
@@ -189,7 +185,6 @@ std::tuple<int, int> termgd::get_size()
 
 void termgd::display()
 {
-    IC();
     std::vector<uint8_t> png;
     cairo_surface_write_to_png_stream(
         cs,
@@ -201,9 +196,8 @@ void termgd::display()
         },
         &png);
 
-    IC(image_id);
+    increase_image_id();
     image_id = gfx->send_image(png, image_id);
-    IC(image_id);
     gfx->display_at_cursor(image_id, 0);
     surface_has_changed = false;
 }
@@ -214,19 +208,16 @@ void termgd::display()
 
 void termgd::activate()
 {
-    IC();
     activated = true;
 }
 
 void termgd::close()
 {
-    IC();
     delete this; //static_cast<termgd*>(dd->deviceSpecific);
 }
 
 void termgd::deactivate()
 {
-    IC();
     activated = false;
 }
 
@@ -236,14 +227,11 @@ void termgd::deactivate()
    task callback, otherwise every intermediate step would end up in the terminal. */
 void termgd::mode(int mode)
 {
-    //IC();
-    //IC(mode);
     surface_has_changed = mode==0;
 }
 
 void termgd::new_page(const pGEcontext gc)
 {
-    IC();
     cairo_reset_clip(cc);
     Cairo_color(R_OPAQUE(gc->fill) ? gc->fill : bg);
     cairo_new_path(cc);
@@ -254,37 +242,30 @@ void termgd::new_page(const pGEcontext gc)
 
 void termgd::on_exit()
 {
-    IC();
 }
 
 Rboolean termgd::new_frame_confirm()
 {
-    IC();
     return TRUE;
 }
 
 void termgd::event_helper(int code)
 {
-    IC();
 }
 
 int termgd::hold_flush(int level)
 {
-    IC();
-
+    /*
     hold_level += level;
     hold_level = std::max(hold_level, 0);
     surface_has_changed = hold_level == 0;
-    IC(hold_level, level);
+    */
     return hold_level;
 }
 
 /// Called by R after every top-level task: display the finished plot
 Rboolean termgd::on_task_done(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible)
 {
-    IC();
-    IC(succeeded, visible);
-    IC(activated, surface_has_changed);
     return guarded(
         [&]() -> Rboolean
         {
@@ -297,7 +278,6 @@ Rboolean termgd::on_task_done(SEXP expr, SEXP value, Rboolean succeeded, Rboolea
 
 Rboolean termgd::C_on_task_done(SEXP expr, SEXP value, Rboolean succeeded, Rboolean visible, void* data)
 {
-    IC();
     return static_cast<termgd*>(data)->on_task_done(expr, value, succeeded, visible);
 }
 
@@ -310,8 +290,6 @@ void termgd_open(int width, int height, double pointsize, cpp11::sexp bg, int re
                  std::string antialias, std::string family, std::string symbolfamily,
                  std::string protocol)
 {
-    IC();
-
     R_GE_checkVersionOrDie(R_GE_version);
     R_CheckDeviceAvailable();
     int bgcolor = RGBpar(bg, 0);
@@ -326,7 +304,8 @@ void termgd_open(int width, int height, double pointsize, cpp11::sexp bg, int re
 
             if(!dev)
                 cpp11::stop("unable to allocate the device");
-            auto termgd_device = std::make_unique<termgd>(width, height, pointsize, bgcolor,
+            auto termgd_device = std::make_unique<termgd>(width, height, pointsize,
+                                                          bgcolor,
                                                           res, antialias, family,
                                                           symbolfamily, protocol);
             if(!termgd_device->open(dev.get()))
@@ -347,18 +326,17 @@ void termgd_open(int width, int height, double pointsize, cpp11::sexp bg, int re
         std::rethrow_exception(failure);
 }
 
-[[cpp11::register]] void termgd_show_plot()
+[[cpp11::register]]
+void termgd_show_plot()
 {
-    IC();
     pDevDesc dd = GEcurrentDevice()->dev;
     auto* current_termgd = static_cast<termgd*>(dd->deviceSpecific);
-    current_termgd->increase_image_id();
     current_termgd->display();
 }
 
-[[cpp11::register]] cpp11::integers size()
+[[cpp11::register]]
+cpp11::integers size()
 {
-    IC();
     pDevDesc dd = GEcurrentDevice()->dev;
     auto* current_termgd = static_cast<termgd*>(dd->deviceSpecific);
 

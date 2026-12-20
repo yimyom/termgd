@@ -9,12 +9,8 @@
 #include <cairo-ft.h>
 #include <fontconfig/fontconfig.h>
 
-#define ICECREAM_DISABLE
-#include "icecream.hpp"
-
 void termgd::circle(double x, double y, double r, const pGEcontext gc)
 {
-    IC();
     if(appending)
     {
         /* move to start of circle arc */
@@ -44,7 +40,6 @@ void termgd::circle(double x, double y, double r, const pGEcontext gc)
 
 void termgd::clip(double x0, double x1, double y0, double y1)
 {
-    IC();
     if(x1 < x0)
     {
         double h = x1;
@@ -66,13 +61,11 @@ void termgd::clip(double x0, double x1, double y0, double y1)
 
 Rboolean termgd::locator(double* x, double* y)
 {
-    IC();
     return TRUE;
 }
 
 void termgd::line(double x1, double y1, double x2, double y2, const pGEcontext gc)
 {
-    IC();
     if(appending)
     {
         cairo_move_to(cc, x1, y1);
@@ -97,7 +90,6 @@ void termgd::line(double x1, double y1, double x2, double y2, const pGEcontext g
 
 void termgd::metric_info(int c, const pGEcontext gc, double* ascent, double* descent, double* width)
 {
-    IC();
     char str[16];
     int Unicode = mbcslocale;
     PangoFontDescription* desc = PG_getFont(gc, fontscale, basefontfamily.c_str(), symbolfamily.c_str());
@@ -133,7 +125,6 @@ void termgd::metric_info(int c, const pGEcontext gc, double* ascent, double* des
 
 void termgd::polygon(int n, double* x, double* y, const pGEcontext gc)
 {
-    IC();
     if(appending)
     {
         Cairo_polygon_path(n, x, y);
@@ -160,7 +151,6 @@ void termgd::polygon(int n, double* x, double* y, const pGEcontext gc)
 
 void termgd::polyline(int n, double* x, double* y, const pGEcontext gc)
 {
-    IC();
     if(appending)
     {
         Cairo_polyline_path(n, x, y);
@@ -181,7 +171,6 @@ void termgd::polyline(int n, double* x, double* y, const pGEcontext gc)
 
 void termgd::rect(double x0, double y0, double x1, double y1, const pGEcontext gc)
 {
-    IC();
     if(appending)
     {
         cairo_rectangle(cc, x0, y0, x1 - x0, y1 - y0);
@@ -208,7 +197,6 @@ void termgd::rect(double x0, double y0, double x1, double y1, const pGEcontext g
 
 void termgd::path(double* x, double* y, int npoly, int* nper, Rboolean winding, const pGEcontext gc)
 {
-    IC();
     if(appending)
     {
         Cairo_path_path(x, y, npoly, nper);
@@ -236,7 +224,6 @@ void termgd::path(double* x, double* y, int npoly, int* nper, Rboolean winding, 
 void termgd::raster(unsigned int* raster, int w, int h, double x, double y, double width, double height,
                           double rot, Rboolean interpolate, const pGEcontext)
 {
-    IC();
     std::vector<unsigned char> imageData;
     cairo_surface_t* image;
 
@@ -284,13 +271,11 @@ void termgd::raster(unsigned int* raster, int w, int h, double x, double y, doub
 
 SEXP termgd::cap()
 {
-    IC();
     return R_NilValue;
 }
 
 void termgd::size(double* left, double* right, double* bottom, double* top)
 {
-    IC();
     *left = 0.0;
     *right = plot_width;
     *bottom = plot_height;
@@ -299,7 +284,6 @@ void termgd::size(double* left, double* right, double* bottom, double* top)
 
 double termgd::str_width(const char* str, const pGEcontext gc)
 {
-    IC();
     gint width;
 
     if(!g_utf8_validate(str, -1, nullptr))
@@ -315,7 +299,6 @@ double termgd::str_width(const char* str, const pGEcontext gc)
 
 void termgd::text(double x, double y, const char* str, double rot, double hadj, const pGEcontext gc)
 {
-    IC();
     if(!g_utf8_validate(str, -1, nullptr))
         cpp11::stop("invalid string in PangoCairo_Text");
 
@@ -356,7 +339,6 @@ void termgd::text(double x, double y, const char* str, double rot, double hadj, 
 
 SEXP termgd::set_pattern(SEXP pattern)
 {
-    IC();
     int index = newIndex(patterns);
     if(index >= 0)
     {
@@ -409,7 +391,6 @@ SEXP termgd::set_pattern(SEXP pattern)
 
 void termgd::release_pattern(SEXP ref)
 {
-    IC();
     /* NULL means release all patterns */
     if(ref == R_NilValue)
     {
@@ -437,7 +418,6 @@ void termgd::release_pattern(SEXP ref)
 
 SEXP termgd::set_clip_path(SEXP path, SEXP ref)
 {
-    IC();
     cairo_path_t* cairo_clippath;
     cpp11::sexp newref = R_NilValue;
 
@@ -486,7 +466,6 @@ SEXP termgd::set_clip_path(SEXP path, SEXP ref)
 
 void termgd::release_clip_path(SEXP ref)
 {
-    IC();
     /* NULL means release all clipping paths */
     if(ref == R_NilValue)
     {
@@ -518,7 +497,6 @@ void termgd::release_clip_path(SEXP ref)
 
 SEXP termgd::set_mask(SEXP mask, SEXP ref)
 {
-    IC();
     int index;
     cairo_pattern_t* cairo_mask;
     cpp11::sexp newref = R_NilValue;
@@ -565,7 +543,6 @@ SEXP termgd::set_mask(SEXP mask, SEXP ref)
 
 void termgd::release_mask(SEXP ref)
 {
-    IC();
     /* NULL means release all masks */
     if(ref == R_NilValue)
     {
@@ -598,7 +575,6 @@ void termgd::release_mask(SEXP ref)
 
 SEXP termgd::define_group(SEXP src, int op, SEXP dst)
 {
-    IC();
     cairo_pattern_t* cairo_group;
 
     /* Create a new group */
@@ -617,7 +593,6 @@ SEXP termgd::define_group(SEXP src, int op, SEXP dst)
 
 void termgd::use_group(SEXP ref, SEXP trans)
 {
-    IC();
     int index;
     cairo_matrix_t transform;
     bool grouping = false;
@@ -669,7 +644,6 @@ void termgd::use_group(SEXP ref, SEXP trans)
 
 void termgd::release_group(SEXP ref)
 {
-    IC();
     /* NULL means release all groups */
     if(ref == R_NilValue)
     {
@@ -702,7 +676,6 @@ void termgd::release_group(SEXP ref)
 
 void termgd::stroke(SEXP path, const pGEcontext gc)
 {
-    IC();
     bool grouping = false;
 
     if(!appending)
@@ -732,7 +705,6 @@ void termgd::stroke(SEXP path, const pGEcontext gc)
 
 void termgd::fill(SEXP path, int rule, const pGEcontext gc)
 {
-    IC();
     bool grouping = false;
 
     if(!appending)
@@ -768,7 +740,6 @@ void termgd::fill(SEXP path, int rule, const pGEcontext gc)
 
 void termgd::fill_stroke(SEXP path, int rule, const pGEcontext gc)
 {
-    IC();
     if(appending)
     {
         Cairo_fill_stroke_path(path);
@@ -803,7 +774,6 @@ void termgd::fill_stroke(SEXP path, int rule, const pGEcontext gc)
 
 SEXP termgd::capabilities(SEXP capabilities)
 {
-    IC();
     return guarded(
         [&]() -> SEXP
         {
@@ -834,7 +804,6 @@ SEXP termgd::capabilities(SEXP capabilities)
 
 void termgd::glyph(int n, int* glyphs, double* x, double* y, SEXP font, double size, int colour, double rot)
 {
-    IC();
     int i;
     bool grouping = false;
 

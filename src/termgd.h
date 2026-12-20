@@ -167,8 +167,9 @@ void applyFontVar(cairo_t* cc, cairo_font_face_t* cairo_face, SEXP font, int num
 class termgd
 {
     public:
-        termgd(int width, int height, double pointsize, int bg, int res, std::string antialias,
-               std::string family, std::string symbolfamily, std::string protocol);
+        termgd(int width, int height, double pointsize, int bg, int res,
+               std::string antialias, std::string family, std::string symbolfamily,
+               std::string protocol);
         virtual ~termgd();
 
         termgd(const termgd&) = delete;

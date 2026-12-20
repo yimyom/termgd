@@ -10,7 +10,7 @@
 #'   at every change), or `"iterm2"` / `"sixel"` (the plot is displayed once
 #'   the top-level R command that drew it has completed).
 #' @export
-termgd <- function(width = 640, height = 480, pointsize = 12,
+termgd <- function(width = 800, height = 600, pointsize = 12,
                    bg = "white", res = 72,
                    antialias = c("default", "none", "gray", "subpixel"),
                    family = "sans", symbolfamily = "Symbol",
