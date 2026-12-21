@@ -33,8 +33,6 @@
 #undef TRUE
 #undef FALSE
 
-#pragma once
-
 class ImageIdSingleton
 {
   public:
