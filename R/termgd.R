@@ -87,13 +87,12 @@
 #' dev.off()
 #' }
 #'
-#' @importFrom grDevices dev.cur
 #' @export
 termgd <- function(width = 800, height = 600, pointsize = 12,
-                   bg = "white", res = 72,
-                   antialias = c("default", "none", "gray", "subpixel"),
-                   family = "sans", symbolfamily = "Symbol",
-                   protocol = c("kitty", "iterm2", "sixel"))
+                   bg = 'white', res = 72,
+                   antialias = c('default', 'none', 'gray', 'subpixel'),
+                   family = 'sans', symbolfamily = 'Symbol',
+                   protocol = c('kitty', 'iterm2', 'sixel'))
 {
     if(width<=0)
         stop('Invalid width argument (<= 0)')
@@ -137,8 +136,8 @@ termgd <- function(width = 800, height = 600, pointsize = 12,
 #' @export
 show_plot <- function()
 {
-    if(!identical(names(grDevices::dev.cur()), "termgd"))
-        stop("the current device is not a termgd device")
+    if(!identical(names(grDevices::dev.cur()), 'termgd'))
+        stop('the current device is not a termgd device')
     termgd_show_plot()
     invisible()
 }

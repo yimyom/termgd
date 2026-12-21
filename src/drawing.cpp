@@ -8,6 +8,7 @@
 #include "termgd.h"
 #include <cairo-ft.h>
 #include <fontconfig/fontconfig.h>
+#include <numbers>
 
 void termgd::circle(double x, double y, double r, const pGEcontext gc)
 {
@@ -16,7 +17,7 @@ void termgd::circle(double x, double y, double r, const pGEcontext gc)
         /* move to start of circle arc */
         cairo_new_sub_path(cc);
         /* radius 0.5 seems to be visible */
-        cairo_arc(cc, x, y, (r > 0.5 ? r : 0.5), 0.0, 2 * M_PI);
+        cairo_arc(cc, x, y, (r > 0.5 ? r : 0.5), 0.0, 2 * std::numbers::pi);
     }
     else
     {
@@ -238,7 +239,7 @@ void termgd::raster(unsigned int* raster, int w, int h, double x, double y, doub
     bool grouping = Cairo_begin();
 
     cairo_translate(cc, x, y);
-    cairo_rotate(cc, -rot * M_PI / 180);
+    cairo_rotate(cc, -rot * std::numbers::pi / 180);
     cairo_scale(cc, width / w, height / h);
     /* Flip vertical first */
     cairo_translate(cc, 0, h / 2.0);
@@ -315,7 +316,7 @@ void termgd::text(double x, double y, const char* str, double rot, double hadj, 
         PG_text_extents(cc, layout, &lbearing, nullptr, &width, &ascent, nullptr, 0);
         cairo_move_to(cc, x, y);
         if(rot != 0.0)
-            cairo_rotate(cc, -rot / 180. * M_PI);
+            cairo_rotate(cc, -rot / 180. * std::numbers::pi);
         /* pango has a coord system at top left */
         cairo_rel_move_to(cc, -lbearing - width * hadj, -ascent);
 
@@ -866,7 +867,7 @@ void termgd::glyph(int n, int* glyphs, double* x, double* y, SEXP font, double s
         {
             cairo_save(cc);
             cairo_translate(cc, x[i], y[i]);
-            cairo_rotate(cc, -rot / 180. * M_PI);
+            cairo_rotate(cc, -rot / 180. * std::numbers::pi);
             cairo_translate(cc, -x[i], -y[i]);
         }
 
@@ -1139,7 +1140,7 @@ void termgd::Cairo_circle(double x, double y, double r, const pGEcontext gc, int
     /* move to start of circle arc */
     cairo_new_sub_path(cc);
     /* radius 0.5 seems to be visible */
-    cairo_arc(cc, x, y, (r > 0.5 ? r : 0.5), 0.0, 2 * M_PI);
+    cairo_arc(cc, x, y, (r > 0.5 ? r : 0.5), 0.0, 2 * std::numbers::pi);
     if(op)
     { /* fill */
         Cairo_fill(gc);
